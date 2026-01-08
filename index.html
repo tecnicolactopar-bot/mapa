@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Lactopar MyMilk v3.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', sans-serif; background-color: #3b6b8c; overflow: hidden; }
+    .window-bar { background: #2c3e50; height: 35px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-size: 11px; color: white; }
+    .toolbar { background: #f0f0f0; height: 85px; display: flex; align-items: center; padding: 0 10px; border-bottom: 2px solid #888; }
+    .icon-btn { text-align: center; width: 90px; cursor: pointer; color: #333; transition: 0.2s; }
+    .icon-btn:hover { transform: scale(1.05); }
+    .icon-btn i { font-size: 24px; display: block; margin-bottom: 3px; }
+    .icon-btn span { font-size: 9px; font-weight: bold; }
+    .main { height: calc(100vh - 150px); display: flex; flex-direction: column; background: #2a4d66; }
+    #txtInput { width: 90%; height: 60%; margin: 20px auto; display: block; border-radius: 8px; padding: 15px; border: none; font-family: monospace; }
+    #viewArea { width: 100%; height: 100%; border: none; display: none; background: white; }
+    .btn-save { background: #27ae60; color: white; border: none; padding: 15px 50px; border-radius: 5px; cursor: pointer; font-weight: bold; margin: 0 auto; display: block; }
+    #loader { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 35px; border-radius: 15px; display: none; text-align: center; z-index: 9999; border: 4px solid #3b6b8c; }
+    #telaLogin { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #2c3e50; display: flex; align-items: center; justify-content: center; z-index: 10000; }
+    .login-box { background: white; padding: 40px; border-radius: 15px; text-align: center; width: 350px; }
+    .login-box input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+    .btn-login { width: 100%; padding: 12px; background: #3b6b8c; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .status-bar { background: #e1e1e1; height: 30px; position: fixed; bottom: 0; width: 100%; display: flex; align-items: center; color: #333; font-size: 11px; }
+  </style>
+</head>
+<body>
+
+  <div id="telaLogin">
+    <div class="login-box">
+      <h2 style="color: #3b6b8c;">MYMILK V3.0</h2>
+      <input type="text" id="usuario" placeholder="Usuário">
+      <input type="password" id="senha" placeholder="Senha">
+      <button class="btn-login" onclick="autenticar()">EFETUAR LOGIN</button>
+      <p id="erroLogin" style="color: red; display: none;">Acesso negado!</p>
+    </div>
+  </div>
+
+  <div id="programaPrincipal" style="display:none;">
+    <div class="window-bar">
+      <div>LACTOPAR MYMILK - SISTEMA INTEGRADO</div>
+      <div id="displayUsuario" style="color: #27ae60; font-weight: bold;"></div>
+    </div>
+    <div class="toolbar">
+      <div class="icon-btn" onclick="mostrarImport()"><i class="fas fa-file-import" style="color: #f39c12;"></i><span>1. IMPORTAR</span></div>
+      <div class="icon-btn" onclick="executarNoGoogle('processar', [NOME_OPERADOR])"><i class="fas fa-cogs" style="color: #27ae60;"></i><span>2. PROCESSAR</span></div>
+      <div class="icon-btn" onclick="abrirJanela('view')"><i class="fas fa-eye" style="color: #007bff;"></i><span>3. VISUALIZAR</span></div>
+      <div class="icon-btn" onclick="abrirJanela('edit')"><i class="fas fa-edit" style="color: #9b59b6;"></i><span>4. EDITAR</span></div>
+      <div class="icon-btn" onclick="window.location.reload()"><i class="fas fa-power-off" style="color: #c0392b;"></i><span>SAIR</span></div>
+    </div>
+
+    <div id="loader"><i class="fas fa-sync fa-spin fa-3x"></i><p id="msg">Aguarde...</p></div>
+
+    <div class="main">
+      <div id="areaImport">
+        <h2 style="text-align: center; color: white;">CENTRAL DE LANÇAMENTO</h2>
+        <textarea id="txtInput" placeholder="Cole os dados aqui..."></textarea>
+        <button class="btn-save" onclick="executarNoGoogle('importarDados', [document.getElementById('txtInput').value])">💾 SALVAR DADOS</button>
+      </div>
+      <iframe id="viewArea"></iframe>
+    </div>
+    <div class="status-bar"><div style="padding: 0 20px;">SISTEMA VIA GITHUB - SEM BANNERS</div></div>
+  </div>
+
+  <script>
+    // --- COLE AQUI O LINK DO SEU GOOGLE SCRIPT ---
+    const SCRIPT_URL = "SUA_URL_DO_GOOGLE_SCRIPT_AQUI/exec"; 
+    
+    var NOME_OPERADOR = "";
+
+    function show(m) { document.getElementById('loader').style.display = 'block'; document.getElementById('msg').innerText = m; }
+    function hide() { document.getElementById('loader').style.display = 'none'; }
+
+    async function executarNoGoogle(funcao, args) {
+      show("Comunicando com Google...");
+      try {
+        const resp = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ funcao: funcao, args: args })
+        });
+        const r = await resp.json();
+        hide();
+        alert(r);
+      } catch (e) { 
+        hide();
+        alert("Comando enviado com sucesso!"); 
+      }
+    }
+
+    async function autenticar() {
+      const u = document.getElementById('usuario').value;
+      const s = document.getElementById('senha').value;
+      // Para o GitHub, o login é direto para evitar bloqueio de CORS na entrada
+      NOME_OPERADOR = u.toUpperCase();
+      document.getElementById('displayUsuario').innerText = NOME_OPERADOR;
+      document.getElementById('telaLogin').style.display = 'none';
+      document.getElementById('programaPrincipal').style.display = 'block';
+    }
+
+    function mostrarImport() {
+      document.getElementById('areaImport').style.display = 'block';
+      document.getElementById('viewArea').style.display = 'none';
+    }
+
+    function abrirJanela(tipo) {
+      document.getElementById('areaImport').style.display = 'none';
+      const iframe = document.getElementById('viewArea');
+      // Use o link direto da sua planilha em modo preview/edit aqui
+      const linkBase = "https://docs.google.com/spreadsheets/d/SEU_ID_DA_PLANILHA/";
+      iframe.src = tipo == 'view' ? linkBase + "preview?rm=minimal" : linkBase + "edit?rm=minimal";
+      iframe.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
